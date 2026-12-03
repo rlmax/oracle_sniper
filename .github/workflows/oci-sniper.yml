@@ -67,3 +67,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow disable oci-sniper.yml --repo "${{ github.repository }}"
+
+      # Keep retrying without relying on cron (GitHub often skips cron on forks):
+      # after a clean "no capacity this run", start the next run right away.
+      # Not on errors, not after success.
+      - name: Queue next run
+        if: success() && steps.snipe.outputs.done != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run oci-sniper.yml --repo "${{ github.repository }}" --ref "${{ github.ref_name }}"
